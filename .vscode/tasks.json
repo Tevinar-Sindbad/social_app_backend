@@ -1,0 +1,102 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "supabase: start",
+      "type": "shell",
+      "command": "supabase start",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "supabase: auth logs",
+      "type": "shell",
+      "command": "/bin/zsh -lc 'echo __AUTH_LOGS_READY__; exec docker logs --tail 50 -f supabase_auth_social_app_backend'",
+      "isBackground": true,
+      "problemMatcher": {
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "^__AUTH_LOGS_READY__$"
+        },
+        "pattern": {
+          "regexp": "."
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "docker: infra up",
+      "type": "shell",
+      "command": "docker compose --env-file .env up -d",
+      "problemMatcher": []
+    },
+    {
+      "label": "pubsub: emulator start",
+      "type": "shell",
+      "command": "gcloud beta emulators pubsub start --project=social-app-local --host-port=127.0.0.1:8085",
+      "isBackground": true,
+      "problemMatcher": {
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Server started, listening on 8085"
+        },
+        "pattern": {
+          "regexp": "."
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "pubsub: topics init",
+      "type": "shell",
+      "command": "npm run pubsub:init-topics",
+      "problemMatcher": []
+    },
+    {
+      "label": "pubsub: bootstrap",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "pubsub: emulator start",
+        "pubsub: topics init"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: infra bootstrap",
+      "dependsOrder": "parallel",
+      "dependsOn": [
+        "supabase: start",
+        "docker: infra up",
+        "pubsub: bootstrap"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "database: migrate",
+      "type": "shell",
+      "command": "npm run database:migrate",
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: debug bootstrap",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "backend: infra bootstrap",
+        "database: migrate",
+        "supabase: auth logs"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
